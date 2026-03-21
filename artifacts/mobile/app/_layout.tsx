@@ -10,7 +10,6 @@ import { router, Stack, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
@@ -62,22 +61,20 @@ export default function RootLayout() {
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
           <GestureHandlerRootView style={{ flex: 1 }}>
-            <KeyboardProvider>
-              <AuthProvider>
-                <ChatProvider>
-                  <AuthGuard>
-                    <Stack screenOptions={{ headerShown: false }}>
-                      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                      <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-                      <Stack.Screen name="chat/[id]" options={{ headerShown: false }} />
-                      <Stack.Screen name="new-chat" options={{ headerShown: false, presentation: "modal" }} />
-                      <Stack.Screen name="new-group" options={{ headerShown: false, presentation: "modal" }} />
-                      <Stack.Screen name="group-info/[id]" options={{ headerShown: false }} />
-                    </Stack>
-                  </AuthGuard>
-                </ChatProvider>
-              </AuthProvider>
-            </KeyboardProvider>
+            <AuthProvider>
+              <ChatProvider>
+                <AuthGuard>
+                  <Stack screenOptions={{ headerShown: false }}>
+                    <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                    <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+                    <Stack.Screen name="chat/[id]" options={{ headerShown: false }} />
+                    <Stack.Screen name="new-chat" options={{ headerShown: false, presentation: "modal" }} />
+                    <Stack.Screen name="new-group" options={{ headerShown: false, presentation: "modal" }} />
+                    <Stack.Screen name="group-info/[id]" options={{ headerShown: false }} />
+                  </Stack>
+                </AuthGuard>
+              </ChatProvider>
+            </AuthProvider>
           </GestureHandlerRootView>
         </QueryClientProvider>
       </ErrorBoundary>

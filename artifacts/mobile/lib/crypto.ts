@@ -2,22 +2,11 @@ import { p256 } from "@noble/curves/nist";
 import { gcm } from "@noble/ciphers/aes";
 import { pbkdf2Async } from "@noble/hashes/pbkdf2";
 import { sha256 } from "@noble/hashes/sha2";
-import * as ExpoCrypto from "expo-crypto";
 
 function getRandomBytes(len: number): Uint8Array {
-  return ExpoCrypto.getRandomBytes(len);
-}
-
-// Polyfill globalThis.crypto.getRandomValues so @noble internals work
-if (typeof (globalThis as any).crypto === "undefined") {
-  (globalThis as any).crypto = {};
-}
-if (typeof (globalThis as any).crypto.getRandomValues !== "function") {
-  (globalThis as any).crypto.getRandomValues = (array: Uint8Array) => {
-    const bytes = getRandomBytes(array.length);
-    array.set(bytes);
-    return array;
-  };
+  const array = new Uint8Array(len);
+  globalThis.crypto.getRandomValues(array);
+  return array;
 }
 
 function generatePrivateKeyBytes(): Uint8Array {
@@ -45,7 +34,10 @@ function concatBytes(...arrays: Uint8Array[]): Uint8Array {
   const total = arrays.reduce((s, a) => s + a.length, 0);
   const result = new Uint8Array(total);
   let offset = 0;
-  for (const a of arrays) { result.set(a, offset); offset += a.length; }
+  for (const a of arrays) {
+    result.set(a, offset);
+    offset += a.length;
+  }
   return result;
 }
 
@@ -120,7 +112,10 @@ export async function deriveSharedKey(
   return sha256(sharedPoint.slice(1, 33));
 }
 
-export async function encryptMessage(text: string, sharedKey: SharedKey): Promise<string> {
+export async function encryptMessage(
+  text: string,
+  sharedKey: SharedKey
+): Promise<string> {
   const nonce = getRandomBytes(12);
   const data = new TextEncoder().encode(text);
   const cipher = gcm(sharedKey, nonce);
@@ -129,7 +124,10 @@ export async function encryptMessage(text: string, sharedKey: SharedKey): Promis
   return bytesToBase64(result);
 }
 
-export async function decryptMessage(encryptedBase64: string, sharedKey: SharedKey): Promise<string> {
+export async function decryptMessage(
+  encryptedBase64: string,
+  sharedKey: SharedKey
+): Promise<string> {
   const data = base64ToBytes(encryptedBase64);
   const nonce = data.slice(0, 12);
   const encrypted = data.slice(12);
