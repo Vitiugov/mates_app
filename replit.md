@@ -94,3 +94,37 @@ Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHea
 ### `scripts` (`@workspace/scripts`)
 
 Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+
+### `artifacts/mobile` (`@workspace/mobile`) — Mates Messenger
+
+Expo/React Native mobile messenger app. External API: `https://mates-message.ru`.
+
+**Key features:**
+- End-to-end encryption: P-256 ECDH key exchange + AES-GCM message encryption
+- Real-time messaging via SignalR (`https://mates-message.ru/hubs/chat`)
+- Auth with email code verification
+- Group chats with admin controls, member management, avatar upload
+- Image attachments via gallery picker
+- Online presence indicators
+- Russian UI
+
+**File structure:**
+- `lib/api.ts` — authenticated fetch helpers + form data upload
+- `lib/crypto.ts` — E2E crypto (P-256 ECDH, AES-GCM, PBKDF2 key storage)
+- `context/AuthContext.tsx` — login/register/logout + session restore from AsyncStorage
+- `context/ChatContext.tsx` — SignalR connection, message decrypt/send, online status
+- `constants/colors.ts` — light/dark design tokens
+- `components/Avatar.tsx` — avatar with initials fallback
+- `app/_layout.tsx` — root with AuthGuard, providers
+- `app/(tabs)/index.tsx` — chats list with search
+- `app/(tabs)/profile.tsx` — avatar/username edit, password change, logout
+- `app/(auth)/index.tsx` — login screen
+- `app/(auth)/register.tsx` — two-step registration (email code → details)
+- `app/chat/[id].tsx` — chat screen with E2E messaging, image upload, delete
+- `app/new-chat.tsx` — user search + start private chat (modal)
+- `app/new-group.tsx` — create group with multi-select members (modal)
+- `app/group-info/[id].tsx` — group info, add/remove members, rename, leave
+
+**Dependencies added:** `@microsoft/signalr`, `@noble/curves`, `@noble/ciphers`, `@noble/hashes`, `expo-crypto`
+
+**Metro config:** `unstable_enablePackageExports: true` required for `@noble/*` v2.x subpath imports.
