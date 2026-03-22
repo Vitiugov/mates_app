@@ -76,27 +76,34 @@ export async function encryptPrivateKey(
   privateKeyBase64: string,
   password: string
 ): Promise<string> {
+  const enc = new TextEncoder();
   const salt = getRandomBytes(16);
-  const key = await pbkdf2Async(sha256, password, salt, { c: 100000, dkLen: 32 });
-  const nonce = getRandomBytes(12);
-  const data = base64ToBytes(privateKeyBase64);
-  const cipher = gcm(key, nonce);
-  const encrypted = cipher.encrypt(data);
-  const result = concatBytes(salt, nonce, encrypted);
-  return bytesToBase64(result);
+  const iv = getRandomBytes(12);
+  const derivedKey = await pbkdf2Async(sha256, enc.encode(password), salt, {
+    c: 100000,
+    dkLen: 32,
+  });
+  const privateKeyBytes = base64ToBytes(privateKeyBase64);
+  const cipher = gcm(derivedKey, iv);
+  const ciphertext = cipher.encrypt(privateKeyBytes);
+  return bytesToBase64(concatBytes(salt, iv, ciphertext));
 }
 
 export async function decryptPrivateKey(
   encryptedBase64: string,
   password: string
 ): Promise<PrivateKey> {
-  const data = base64ToBytes(encryptedBase64);
-  const salt = data.slice(0, 16);
-  const nonce = data.slice(16, 28);
-  const encrypted = data.slice(28);
-  const key = await pbkdf2Async(sha256, password, salt, { c: 100000, dkLen: 32 });
-  const cipher = gcm(key, nonce);
-  return cipher.decrypt(encrypted);
+  const enc = new TextEncoder();
+  const combined = base64ToBytes(encryptedBase64);
+  const salt = combined.slice(0, 16);
+  const iv = combined.slice(16, 28);
+  const ciphertext = combined.slice(28);
+  const derivedKey = await pbkdf2Async(sha256, enc.encode(password), salt, {
+    c: 100000,
+    dkLen: 32,
+  });
+  const cipher = gcm(derivedKey, iv);
+  return cipher.decrypt(ciphertext);
 }
 
 export async function importPublicKey(publicKeyBase64: string): Promise<PublicKey> {
@@ -105,33 +112,34 @@ export async function importPublicKey(publicKeyBase64: string): Promise<PublicKe
 }
 
 export async function deriveSharedKey(
-  privateKey: PrivateKey,
-  publicKey: PublicKey
+  myPrivateKey: PrivateKey,
+  theirPublicKey: PublicKey
 ): Promise<SharedKey> {
-  const sharedPoint = p256.getSharedSecret(privateKey, publicKey, false);
-  return sha256(sharedPoint.slice(1, 33));
+  // Match original: return raw X coordinate (no extra hashing)
+  const sharedPoint = p256.getSharedSecret(myPrivateKey, theirPublicKey);
+  return sharedPoint.slice(1, 33);
 }
 
 export async function encryptMessage(
-  text: string,
+  plaintext: string,
   sharedKey: SharedKey
 ): Promise<string> {
-  const nonce = getRandomBytes(12);
-  const data = new TextEncoder().encode(text);
-  const cipher = gcm(sharedKey, nonce);
-  const encrypted = cipher.encrypt(data);
-  const result = concatBytes(nonce, encrypted);
-  return bytesToBase64(result);
+  const enc = new TextEncoder();
+  const iv = getRandomBytes(12);
+  const cipher = gcm(sharedKey, iv);
+  const ciphertext = cipher.encrypt(enc.encode(plaintext));
+  return bytesToBase64(concatBytes(iv, ciphertext));
 }
 
 export async function decryptMessage(
   encryptedBase64: string,
   sharedKey: SharedKey
 ): Promise<string> {
-  const data = base64ToBytes(encryptedBase64);
-  const nonce = data.slice(0, 12);
-  const encrypted = data.slice(12);
-  const cipher = gcm(sharedKey, nonce);
-  const decrypted = cipher.decrypt(encrypted);
-  return new TextDecoder().decode(decrypted);
+  const dec = new TextDecoder();
+  const combined = base64ToBytes(encryptedBase64);
+  const iv = combined.slice(0, 12);
+  const ciphertext = combined.slice(12);
+  const cipher = gcm(sharedKey, iv);
+  const decrypted = cipher.decrypt(ciphertext);
+  return dec.decode(decrypted);
 }
