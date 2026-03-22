@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -27,10 +26,12 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const handleLogin = async () => {
+    setError("");
     if (!email.trim() || !password) {
-      Alert.alert("Ошибка", "Введите email и пароль");
+      setError("Введите email и пароль");
       return;
     }
     setLoading(true);
@@ -38,18 +39,26 @@ export default function LoginScreen() {
       await login(email.trim().toLowerCase(), password);
       router.replace("/(tabs)");
     } catch (e: any) {
-      Alert.alert("Ошибка входа", e.message || "Неверные данные");
+      setError(e.message || "Неверные данные");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: C.background, paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+    <View
+      style={[
+        styles.root,
+        {
+          backgroundColor: C.background,
+          paddingTop: insets.top,
+          paddingBottom: insets.bottom,
+        },
+      ]}
+    >
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={0}
       >
         <View style={styles.header}>
           <View style={[styles.logoBox, { backgroundColor: C.tint }]}>
@@ -64,7 +73,21 @@ export default function LoginScreen() {
         </View>
 
         <View style={styles.form}>
-          <View style={[styles.inputContainer, { backgroundColor: C.inputBackground, borderColor: C.border }]}>
+          {error ? (
+            <View style={[styles.errorBox, { backgroundColor: C.danger + "18", borderColor: C.danger + "40" }]}>
+              <Feather name="alert-circle" size={16} color={C.danger} />
+              <Text style={[styles.errorText, { color: C.danger, fontFamily: "Inter_400Regular" }]}>
+                {error}
+              </Text>
+            </View>
+          ) : null}
+
+          <View
+            style={[
+              styles.inputContainer,
+              { backgroundColor: C.inputBackground, borderColor: C.border },
+            ]}
+          >
             <Feather name="mail" size={18} color={C.textTertiary} style={styles.inputIcon} />
             <TextInput
               style={[styles.input, { color: C.text, fontFamily: "Inter_400Regular" }]}
@@ -73,12 +96,17 @@ export default function LoginScreen() {
               autoCapitalize="none"
               keyboardType="email-address"
               value={email}
-              onChangeText={setEmail}
+              onChangeText={(t) => { setEmail(t); setError(""); }}
               returnKeyType="next"
             />
           </View>
 
-          <View style={[styles.inputContainer, { backgroundColor: C.inputBackground, borderColor: C.border }]}>
+          <View
+            style={[
+              styles.inputContainer,
+              { backgroundColor: C.inputBackground, borderColor: C.border },
+            ]}
+          >
             <Feather name="lock" size={18} color={C.textTertiary} style={styles.inputIcon} />
             <TextInput
               style={[styles.input, { color: C.text, fontFamily: "Inter_400Regular" }]}
@@ -86,7 +114,7 @@ export default function LoginScreen() {
               placeholderTextColor={C.textTertiary}
               secureTextEntry={!showPass}
               value={password}
-              onChangeText={setPassword}
+              onChangeText={(t) => { setPassword(t); setError(""); }}
               returnKeyType="done"
               onSubmitEditing={handleLogin}
             />
@@ -130,7 +158,12 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  container: { flex: 1, paddingHorizontal: 24, justifyContent: "space-between", paddingVertical: 40 },
+  container: {
+    flex: 1,
+    paddingHorizontal: 24,
+    justifyContent: "space-between",
+    paddingVertical: 40,
+  },
   header: { alignItems: "center", gap: 12 },
   logoBox: {
     width: 80,
@@ -142,7 +175,17 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: 32 },
   subtitle: { fontSize: 16 },
-  form: { gap: 16 },
+  form: { gap: 14 },
+  errorBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  errorText: { flex: 1, fontSize: 14 },
   inputContainer: {
     flexDirection: "row",
     alignItems: "center",
